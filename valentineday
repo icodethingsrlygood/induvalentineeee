@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>For Indu ❤️</title>
+    <style>
+        body { background-color: #ffeef2; font-family: 'Arial', sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; overflow: hidden; text-align: center; }
+        .screen { background: white; padding: 2rem; border-radius: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); width: 90%; max-width: 400px; position: relative; z-index: 10; }
+        h1, h2 { color: #d63384; margin-top: 0; }
+        p { color: #444; line-height: 1.5; }
+        button { padding: 12px 25px; font-size: 1rem; border: none; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; margin: 10px; font-weight: bold; }
+        .btn-main { background-color: #ff4d6d; color: white; position: relative; z-index: 100; }
+        .btn-no { background-color: #adb5bd; color: white; position: relative; z-index: 1000; }
+        
+        /* Game Styles */
+        #game-stage { width: 100%; height: 150px; border-bottom: 3px solid #ff4d6d; position: relative; overflow: hidden; background: #fffafa; margin: 20px 0; border-radius: 10px; }
+        #teddy-player { font-size: 40px; position: absolute; bottom: 0; left: 20px; transition: bottom 0.2s ease-out; z-index: 2; }
+        .obstacle, .heart-pickup { position: absolute; bottom: 0; right: -50px; animation: moveLeft 2.5s linear forwards; font-size: 25px; }
+        .heart-pickup { bottom: 60px; }
+        @keyframes moveLeft { from { right: -50px; } to { right: 100%; } }
+        
+        /* Word Game Styles */
+        .letter-btn { background: #ff4d6d; color: white; margin: 4px; padding: 10px; border-radius: 8px; display: inline-block; min-width: 45px; }
+        #guess-display { font-weight: bold; font-size: 1.5rem; min-height: 1.5rem; color: #d63384; border-bottom: 2px dashed #ff4d6d; margin: 15px; padding-bottom: 5px; letter-spacing: 4px; }
+
+        /* Hug Animation Styles */
+        .hug-container { position: relative; height: 200px; margin-top: 20px; display: flex; justify-content: center; align-items: flex-end; }
+        .bear { font-size: 50px; position: absolute; bottom: 20px; transition: all 2s ease-in-out; }
+        .bear-label { font-size: 14px; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); background: #ff4d6d; color: white; padding: 2px 8px; border-radius: 10px; font-weight: bold; white-space: nowrap; }
+        
+        #sahil-bear { left: -100px; animation: walkRight 2s forwards; }
+        #indu-bear { right: -100px; animation: walkLeft 2s forwards; }
+
+        @keyframes walkRight { to { left: calc(50% - 45px); } }
+        @keyframes walkLeft { to { right: calc(50% - 45px); } }
+
+        .cloud { 
+            position: absolute; top: 0; left: 50%; transform: translateX(-50%) scale(0);
+            background: white; border: 3px solid #ff4d6d; padding: 15px; border-radius: 50px;
+            width: 80%; font-size: 0.9rem; font-weight: bold; color: #d63384;
+            animation: popCloud 0.5s 2.2s forwards; z-index: 2000;
+        }
+        .cloud::after { content: ''; position: absolute; bottom: -15px; left: 50%; transform: translateX(-50%); border-width: 15px 15px 0; border-style: solid; border-color: white transparent; }
+
+        @keyframes popCloud { to { transform: translateX(-50%) scale(1); } }
+    </style>
+</head>
+<body>
+
+    <div id="level1" class="screen">
+        <h1>Hi Indu,</h1>
+        <p>I know you’re wondering how you got here, but it’ll be worth it. Trust me :)</p>
+        <button class="btn-main" onclick="nextLevel(2)">START ❯</button>
+    </div>
+
+    <div id="level2" class="screen" style="display:none;">
+        <h2>Level 1: Teddy Jump! ❤️</h2>
+        <p>Score: <span id="score">0</span> / 3</p>
+        <div id="game-stage" onclick="jump()">
+            <div id="teddy-player">🧸</div>
+        </div>
+        <p style="font-size: 0.8rem; color: #888;">Tap to jump over 👹 and catch ❤️!</p>
+    </div>
+
+    <div id="level3" class="screen" style="display:none;">
+        <h2>Level 2: The Secret Word 🧩</h2>
+        <p><b>Hint:</b> Our first date 📍</p>
+        <div id="guess-display"></div>
+        <div id="letter-pool"></div>
+        <br>
+        <button class="btn-no" style="font-size: 0.8rem; padding: 5px 10px;" onclick="clearGuess()">Clear</button>
+    </div>
+
+    <div id="level4" class="screen" style="display:none;">
+        <h1 id="question" style="position: relative; z-index: 1001;">Will you be my Valentine? ❤️</h1>
+        <div style="display: flex; flex-direction: column; align-items: center; position: relative;">
+            <button id="yesBtn" class="btn-main" onclick="handleYes()">YES! ✨</button>
+            <button id="noBtn" class="btn-no" onclick="handleNo()">No</button>
+        </div>
+    </div>
+
+    <script>
+        let currentLevel = 1;
+        let score = 0;
+        let isJumping = false;
+        const targetPhrase = "PONCE"; 
+        let currentGuess = "";
+
+        function nextLevel(num) {
+            document.getElementById(`level${currentLevel}`).style.display = 'none';
+            document.getElementById(`level${num}`).style.display = 'block';
+            currentLevel = num;
+            if(num === 2) startSpawner();
+            if(num === 3) startUnscramble();
+        }
+
+        function jump() {
+            if (isJumping) return;
+            isJumping = true;
+            const t = document.getElementById("teddy-player");
+            t.style.bottom = "80px";
+            setTimeout(() => { t.style.bottom = "0px"; isJumping = false; }, 400);
+        }
+
+        function startSpawner() {
+            const gameInterval = setInterval(() => {
+                if (currentLevel !== 2) { clearInterval(gameInterval); return; }
+                spawnObj();
+            }, 1800);
+        }
+
+        function spawnObj() {
+            const stage = document.getElementById("game-stage");
+            const isHeart = Math.random() > 0.4;
+            const obj = document.createElement("div");
+            obj.className = isHeart ? "heart-pickup" : "obstacle";
+            obj.innerHTML = isHeart ? "❤️" : "👹";
+            stage.appendChild(obj);
+
+            const check = setInterval(() => {
+                const teddyEl = document.getElementById("teddy-player");
+                if (!teddyEl) return;
+                const tRect = teddyEl.getBoundingClientRect();
+                const oRect = obj.getBoundingClientRect();
+                if (tRect.left < oRect.right && tRect.right > oRect.left && tRect.top < oRect.bottom && tRect.bottom > oRect.top) {
+                    if (isHeart) {
+                        score++;
+                        document.getElementById("score").innerText = score;
+                        obj.remove();
+                        if (score >= 3) nextLevel(3);
+                    } else {
+                        score = Math.max(0, score - 1);
+                        document.getElementById("score").innerText = score;
+                        obj.remove();
+                    }
+                    clearInterval(check);
+                }
+            }, 50);
+            setTimeout(() => { if(obj) obj.remove(); clearInterval(check); }, 2500);
+        }
+
+        function startUnscramble() {
+            const pool = document.getElementById("letter-pool");
+            const decoys = "ABDFGHIJKLM";
+            const allLetters = (targetPhrase + decoys).split('').sort(() => Math.random() - 0.5);
+            
+            allLetters.forEach(l => {
+                const b = document.createElement("button");
+                b.innerText = l;
+                b.className = "letter-btn";
+                b.onclick = () => {
+                    currentGuess += l;
+                    document.getElementById("guess-display").innerText = currentGuess;
+                    if(currentGuess === targetPhrase) {
+                        setTimeout(() => { nextLevel(4); }, 500);
+                    } else if (currentGuess.length >= targetPhrase.length && currentGuess !== targetPhrase) {
+                        setTimeout(() => { alert("Wrong password! Hint: 5 letters only ❤️"); clearGuess(); }, 200);
+                    }
+                };
+                pool.appendChild(b);
+            });
+        }
+        function clearGuess() { currentGuess = ""; document.getElementById("guess-display").innerText = ""; }
+
+        let noCount = 0;
+        const noPhrases = ["No", "Wrong button haha so silly", "Are you sure?", "Do you hate me wtf", "Indu... please?", "Last chance!", "Error 404: No button broken"];
+        
+        function handleNo() {
+            const yes = document.getElementById("yesBtn");
+            const no = document.getElementById("noBtn");
+            if (noCount < noPhrases.length - 1) noCount++;
+            no.innerText = noPhrases[noCount];
+            const yesScale = 1 + (noCount * 0.35); 
+            yes.style.transform = `scale(${yesScale})`;
+            no.style.zIndex = "1000";
+
+            if (noCount >= noPhrases.length - 1) {
+                yes.style.position = "fixed";
+                yes.style.top = "0"; yes.style.left = "0";
+                yes.style.width = "100vw"; yes.style.height = "100vh";
+                yes.style.zIndex = "2000"; yes.style.display = "flex";
+                yes.style.alignItems = "center"; yes.style.justifyContent = "center";
+                yes.style.fontSize = "3rem";
+            }
+        }
+
+        function handleYes() {
+            document.body.innerHTML = `
+                <div class="screen">
+                    <h2 style="font-size: 1.1rem;">Happy Valentine’s Day my perfect girl. ❤️</h2>
+                    
+                    <div class="hug-container">
+                        <div class="cloud">Thank you for being my favorite movie and my forever valentine</div>
+                        
+                        <div id="sahil-bear" class="bear">
+                            <div class="bear-label">Sahil</div>
+                            🧸
+                        </div>
+                        
+                        <div id="indu-bear" class="bear">
+                            <div class="bear-label">Indu</div>
+                            🧸
+                        </div>
+                    </div>
+
+                    <p style="margin-top: 20px;">It’ll be our best one yet! <br> I love you (: </p>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
